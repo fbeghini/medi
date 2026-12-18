@@ -40,7 +40,8 @@ ncbi_download <- function(accession, filename) {
     unzip(
         data_package,
         paste0("ncbi_dataset/data/", accession, "/", filename),
-        junkpaths=TRUE
+        junkpaths = TRUE,
+        exdir = out_folder
     )
     unlink(data_package)
 
@@ -50,9 +51,10 @@ ncbi_download <- function(accession, filename) {
 download_genome <- function(hit, out_dir="sequences") {
     hit <- copy(hit[1])
     id <- basename(hit$url)
-    hit$filename <- file.path(out_dir, paste0(id, ".fna"))
+    hit$filename <- paste0(id, "_genomic.fna")
+    hit$filepath <- file.path(out_dir, hit$filename)
     for (i in 0:7) {
-        if (file.exists(hit$filename)) unlink(hit$filename)
+        if (file.exists(hit$filepath)) unlink(hit$filepath)
         ret <- tryCatch(
             ncbi_download(hit$id, hit$filename),
             error = function(e) return(1),
@@ -66,12 +68,12 @@ download_genome <- function(hit, out_dir="sequences") {
         stop()
     }
     flog.info("Downloaded genome for assembly %s...", id)
-    fa <- readDNAStringSet(hit$filename)
+    fa <- readDNAStringSet(hit$filepath)
     short_names <- tstrsplit(names(fa), "\\s+")[[1]]
     names(fa) <- paste0(short_names, "_", 1:length(short_names),
                         "|kraken:taxid|", as.character(hit$matched_taxid),
                         " ", names(fa))
-    writeXStringSet(fa, hit$filename, compress = "gzip")
+    writeXStringSet(fa, hit$filepath, compress = "gzip")
     hit$num_records <- length(fa)
     hit$seqlength <- as.double(sum(width(fa)))
 
